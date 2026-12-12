@@ -2,10 +2,16 @@
 import { GoogleGenAI } from "@google/genai";
 import { AIRemark } from "../types";
 
-// Always use new GoogleGenAI({apiKey: process.env.API_KEY})
-const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+const apiKey = process.env.API_KEY;
+const ai = apiKey ? new GoogleGenAI({ apiKey }) : null;
 
 export async function getAIRemark(word: string, isCorrect: boolean, streak: number): Promise<AIRemark> {
+  const fallback: AIRemark = {
+    text: isCorrect ? "Great job! 🌟" : "Don't give up! 🛸",
+    type: isCorrect ? 'encouragement' : 'hint'
+  };
+  if (!ai) return fallback;
+
   try {
     const prompt = isCorrect 
       ? `A student correctly translated "${word}". Streak: ${streak}. Give a 1-sentence funny cosmic encouragement with emojis.`
@@ -28,9 +34,6 @@ export async function getAIRemark(word: string, isCorrect: boolean, streak: numb
     };
   } catch (error) {
     console.error("Gemini Error:", error);
-    return {
-      text: isCorrect ? "Great job! 🌟" : "Don't give up! 🛸",
-      type: isCorrect ? 'encouragement' : 'hint'
-    };
+    return fallback;
   }
 }
